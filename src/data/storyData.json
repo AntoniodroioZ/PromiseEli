@@ -1,0 +1,245 @@
+{
+  "recipientName": "Eli",
+  "senderName": "Antonio",
+  "relationshipStartDate": "2026-09-06T00:00:00-06:00",
+  "cloudinary": {
+    "cloudName": "dmhrscavh",
+    "tag": "promesa-eli",
+    "enableTagAutoLoad": true
+  },
+  "audio": {
+    "url": "",
+    "title": "Nuestra canción",
+    "volume": 0.45,
+    "useAmbientFallback": true
+  },
+  "welcome": {
+    "eyebrow": "Para Eli",
+    "title": "Nuestro Camino Entre Estrellas",
+    "subtitle": "Desde la primera vez que te vi hasta cada momento que hoy compartimos, este es nuestro recorrido y la promesa que quiero hacerte.",
+    "startButton": "Comenzar viaje",
+    "musicHint": "Activar música ambiente"
+  },
+  "mapConfig": {
+    "initialCenter": [-98.881738, 19.314882],
+    "initialZoom": 13.5,
+    "styleUrl": "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+  },
+  "stops": [
+    {
+      "id": "conamat",
+      "title": "La primera vez que te vi",
+      "location": "CONAMAT · Ixtapaluca",
+      "date": "Inicios de 2015",
+      "coordinates": [-98.881738, 19.314882],
+      "zoom": 15.2,
+      "pitch": 52,
+      "bearing": -16,
+      "description": "Aquí fue donde te conocí por primera vez y donde, sin imaginar todo lo que vendría después, me enamoré de ti.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#60a5fa"
+    },
+    {
+      "id": "cch-oriente",
+      "title": "Un guiño del destino",
+      "location": "CCH Oriente · CDMX",
+      "date": "Algún punto de 2017",
+      "coordinates": [-99.060121, 19.385391],
+      "zoom": 15.0,
+      "pitch": 50,
+      "bearing": 14,
+      "description": "El reencuentro donde volvimos a conectar por un tiempo; un recordatorio silencioso de que nuestros caminos todavía tenían historia por escribir.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#818cf8"
+    },
+    {
+      "id": "ixtapaluca-reencuentro",
+      "title": "Nuestro reencuentro definitivo",
+      "location": "Ixtapaluca, Estado de México",
+      "date": "10 de enero de 2026",
+      "coordinates": [-98.897089, 19.312422],
+      "zoom": 15.1,
+      "pitch": 52,
+      "bearing": -20,
+      "description": "Después de años sin saber el uno del otro, tuvimos nuestra primera salida. Una noche mágica que lo cambió todo y nos volvió a unir en el momento perfecto.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#5eead4"
+    },
+    {
+      "id": "cineteca-nacional",
+      "title": "Arco, Coyoacán y nuestro primer LEGO",
+      "location": "Cineteca Nacional · Coyoacán",
+      "date": "16 de marzo de 2026",
+      "coordinates": [-99.164457, 19.360697],
+      "zoom": 15.3,
+      "pitch": 54,
+      "bearing": -12,
+      "description": "Vimos Arco, una película hermosa en la que me dejaste ver un poco de todo lo que te hace tan especial, seguida de una caminata por Coyoacán y el dulce recuerdo de nuestro primer LEGO.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#a78bfa"
+    },
+    {
+      "id": "ixtapaluca-salidas",
+      "title": "Cuando vernos se volvió costumbre",
+      "location": "Ixtapaluca, Estado de México",
+      "date": "Marzo de 2026",
+      "coordinates": [-98.885511, 19.314477],
+      "zoom": 15.1,
+      "pitch": 48,
+      "bearing": 18,
+      "description": "Una semana muy especial donde empezamos a frecuentarnos cada vez más y, sin darnos cuenta, estar cerca de ti empezó a sentirse como hogar.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#38bdf8"
+    },
+    {
+      "id": "cu-posgrado",
+      "title": "Visitas entre la rutina",
+      "location": "CU · División de Estudios de Posgrado",
+      "date": "Desde marzo de 2026",
+      "coordinates": [-99.182684, 19.333897],
+      "zoom": 15.3,
+      "pitch": 54,
+      "bearing": -22,
+      "description": "Mis visitas a tu lugar de trabajo para robarnos ratitos durante el día; cualquier distancia valía la pena con tal de verte sonreír aunque fuera un instante.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#60a5fa"
+    },
+    {
+      "id": "minecraft-experience",
+      "title": "Risas, fotos y complicidad",
+      "location": "Minecraft Experience · CDMX",
+      "date": "23 de mayo de 2026",
+      "coordinates": [-99.152441, 19.449269],
+      "zoom": 15.0,
+      "pitch": 52,
+      "bearing": 16,
+      "description": "Una salida única llena de fotos, risas y diversión, donde la confianza y la cercanía entre los dos crecieron de la manera más bonita.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#5eead4"
+    },
+    {
+      "id": "tepoztlan",
+      "title": "Nuestro primer viaje juntos",
+      "location": "Tepoztlán, Morelos",
+      "date": "19 al 21 de junio de 2026",
+      "coordinates": [-99.0997, 18.9854],
+      "zoom": 13.8,
+      "pitch": 58,
+      "bearing": 8,
+      "description": "Nuestra primera escapada lejos de casa: un fin de semana inolvidable lleno de cercanía en el que cada día confirmaba lo afortunado que soy de caminar contigo.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#f5d796"
+    },
+    {
+      "id": "chapultepec",
+      "title": "Un día mágico entre museos",
+      "location": "Bosque de Chapultepec · CDMX",
+      "date": "12 de julio de 2026",
+      "coordinates": [-99.1862, 19.4204],
+      "zoom": 14.3,
+      "pitch": 52,
+      "bearing": -18,
+      "description": "Caminamos sin prisa, paseamos, descubrimos y aprendimos juntos en los museos… pero entre todo lo hermoso que vimos ese día, lo más lindo siempre fuiste tú.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#818cf8"
+    },
+    {
+      "id": "daikoku",
+      "title": "El día que lo hicimos oficial",
+      "location": "Daikoku · CDMX",
+      "date": "6 de septiembre de 2026",
+      "coordinates": [-99.178100, 19.346262],
+      "zoom": 15.4,
+      "pitch": 54,
+      "bearing": 20,
+      "description": "Un viaje casi sin querer por la ciudad nos llevó al lugar que se volvería uno de nuestros favoritos… y a la fecha en que formalizamos oficialmente nuestra historia.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#f5d796"
+    },
+    {
+      "id": "mi-casa",
+      "title": "Pieza a pieza, tardes en casa",
+      "location": "Nuestro refugio · Ixtapaluca",
+      "date": "Otoño de 2026",
+      "coordinates": [-98.900747, 19.298136],
+      "zoom": 15.2,
+      "pitch": 50,
+      "bearing": -14,
+      "description": "Armar rompecabezas contigo en casa me enseñó que los momentos más bonitos no necesitan un gran destino: solo tus manos, tu calma y nuestro tiempo juntos.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#a78bfa"
+    },
+    {
+      "id": "nuestros-momentos",
+      "title": "Cada momento contigo es único",
+      "location": "Conciertos, Parque Delta, Encuentro Oceanía y toda la ciudad",
+      "date": "Hoy y siempre",
+      "coordinates": [-99.1539, 19.4026],
+      "zoom": 12.2,
+      "pitch": 46,
+      "bearing": 6,
+      "description": "Ir a un concierto, caminar por Parque Delta o Encuentro Oceanía, comer rico o simplemente perdernos platicando… contigo, hasta el día más sencillo se vuelve extraordinario.",
+      "photoUrl": "",
+      "cloudinaryPublicId": "",
+      "accent": "#f5d796"
+    }
+  ],
+  "cosmicTransition": {
+    "eyebrow": "Más allá del mapa",
+    "title": "Lo nuestro ya no cabe solo en un lugar",
+    "subtitle": "Sigue deslizando hacia la luz"
+  },
+  "cosmicPhrases": [
+    {
+      "id": "p1",
+      "text": "Desde aquella primera vez en 2015 hasta hoy, cada paso nos trajo hasta aquí.",
+      "subtext": "Como si el universo siempre hubiera estado esperando nuestro momento.",
+      "align": "left"
+    },
+    {
+      "id": "p2",
+      "text": "Prometo cuidar tu risa, tus sueños y tu paz.",
+      "subtext": "En cada aventura nueva y en la calma de nuestras tardes juntos.",
+      "align": "right"
+    },
+    {
+      "id": "p3",
+      "text": "Prometo caminar contigo, aprender contigo y elegirte todos los días.",
+      "subtext": "Pieza a pieza, sin prisa, pero para siempre.",
+      "align": "left"
+    },
+    {
+      "id": "p4",
+      "text": "Porque entre millones de estrellas, mi luz siempre encuentra la tuya.",
+      "subtext": "Y hoy quiero dejarte una promesa que lo recuerde siempre.",
+      "align": "center"
+    }
+  ],
+  "ringStage": {
+    "eyebrow": "Una promesa para ti",
+    "title": "El Anillo de Estrellas",
+    "instruction": "Mantén presionado para aceptar la promesa",
+    "holdingLabel": "Sellando nuestra promesa…",
+    "holdDurationMs": 3000
+  },
+  "finalPromise": {
+    "badge": "Promesa Oficial",
+    "heading": "Para ti, Eli",
+    "message": "Este anillo es la promesa de mi amor, mi lealtad y mis ganas de seguir escribiendo nuestra historia contigo. Gracias por volver a mi vida, por hacer único cada instante y por ser mi lugar seguro. Te prometo un futuro lleno de aventuras, cuidado y estrellas.",
+    "counterLabel": "Tiempo oficial caminando juntos",
+    "closingCta": "Ahora abre el sobre",
+    "closingNote": "Con todo mi corazón ✨",
+    "replayLabel": "Volver a recorrer el viaje"
+  }
+}

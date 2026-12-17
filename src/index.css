@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  --space-black: #05070e;
+  --space-deep: #080c1a;
+  --aurora-cyan: #5eead4;
+  --aurora-blue: #60a5fa;
+  --aurora-violet: #a78bfa;
+  --gold-warm: #f5d796;
+  --starlight: #f4f7ff;
+  --glass-bg: rgba(9, 14, 29, 0.64);
+  --glass-border: rgba(196, 214, 255, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--space-black);
+  color: var(--starlight);
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+.font-serif-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-sans-ui {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Safe dynamic viewport height for mobile Safari & Chrome */
+.h-dvh-safe {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.min-h-dvh-safe {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Glassmorphism surfaces */
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(13, 20, 42, 0.78) 0%,
+    rgba(7, 11, 24, 0.72) 100%
+  );
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(182, 208, 255, 0.18);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.glass-pill {
+  background: rgba(10, 15, 32, 0.65);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(190, 215, 255, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Text gradients */
+.text-aurora {
+  background: linear-gradient(115deg, #f4f7ff 0%, #93c5fd 38%, #c4b5fd 72%, #f5d796 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-gold-shimmer {
+  background: linear-gradient(120deg, #fff5dc 0%, #f5d796 45%, #fde68a 75%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle pulsing star marker on MapLibre */
+@keyframes beaconPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.9;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+.animate-float {
+  animation: gentleFloat 4.5s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+
+/* MapLibre clean overrides for dark aesthetic */
+.maplibregl-ctrl-top-right {
+  top: max(18px, env(safe-area-inset-top)) !important;
+  right: 60px !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(5, 7, 14, 0.45) !important;
+  color: rgba(244, 247, 255, 0.35) !important;
+  font-size: 9px !important;
+  border-radius: 999px !important;
+  padding: 1px 6px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: rgba(244, 247, 255, 0.45) !important;
+}
+
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Prevent accidental text selection during 3-second hold */
+.no-select-touch {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
