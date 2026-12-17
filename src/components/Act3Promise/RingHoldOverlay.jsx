@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Fingerprint, Sparkles } from 'lucide-react';
+import { ChevronLeft, Fingerprint, Sparkles } from 'lucide-react';
 
 /**
  * Interacción del Acto 3:
@@ -12,6 +12,7 @@ export default function RingHoldOverlay({
   config,
   visible,
   accepted,
+  onBack,
   onChargeChange,
   onComplete,
 }) {
@@ -133,6 +134,19 @@ export default function RingHoldOverlay({
         opacity: show ? 1 : 0,
       }}
     >
+      {/* Botón discreto para volver al camino si el usuario desea retroceder */}
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          style={{ pointerEvents: show ? 'auto' : 'none' }}
+          className="glass-pill fixed left-4 top-[max(14px,env(safe-area-inset-top))] z-40 inline-flex h-10 items-center gap-1 rounded-full px-3.5 text-xs font-medium text-blue-100/85 transition-transform active:scale-95 hover:text-white"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span>Volver</span>
+        </button>
+      )}
+
       {/* Encabezado superior sutil, dejando libre el centro para el anillo 3D */}
       <div className="mt-8 flex flex-col items-center text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f5d796]/25 bg-[#05070e]/45 px-3.5 py-1 text-[10px] uppercase tracking-[0.26em] text-[#f5d796] backdrop-blur-md">

@@ -17,9 +17,24 @@ import FinalReveal from './components/Act3Promise/FinalReveal';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+// Longitudes en unidades de viewport (1.0 = 100% de la altura de pantalla)
+const STOP_UNIT = 0.85;
+const LAST_STOP_HOLD = 0.45; // Respiro en la última parada antes de iniciar el zoom-out
+const TRANSITION_UNITS = 2.0; // Zoom-out de la Tierra al espacio profundo
+const AURORA_UNITS = 4.8; // Recorrido por el camino de aurora + 4 frases
+const RING_UNITS = 1.9; // Convergencia del anillo de estrellas
+
 export default function App() {
   const stops = storyData.stops;
+  const phrases = storyData.cosmicPhrases;
   const photosMap = useCloudinaryPhotos(stops, storyData.cloudinary);
+
+  // Altura real del viewport (estable y sincronizada en PC y móvil)
+  const [viewportH, setViewportH] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 844
+  );
 
   // Estado de carga y bienvenida
   const [mapReady, setMapReady] = useState(false);
@@ -27,22 +42,22 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
 
-  // Estado sincronizado con ScrollTrigger
-  const [activeStopIndex, setActiveStopIndex] = useState(0);
-  const [zoomOutProgress, setZoomOutProgress] = useState(0);
-  const [auroraProgress, setAuroraProgress] = useState(0);
-  const [ringMorphProgress, setRingMorphProgress] = useState(0);
+  // Estado único y determinista derivado del progreso maestro del scroll
+  const [timeline, setTimeline] = useState({
+    activeStopIndex: 0,
+    zoomOutProgress: 0,
+    auroraProgress: 0,
+    ringMorphProgress: 0,
+  });
 
   // Estado del Clímax (Acto 3)
   const [promiseAccepted, setPromiseAccepted] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
   const [showFinalReveal, setShowFinalReveal] = useState(false);
 
-  // Refs de secciones para ScrollTrigger y navegación con botones
-  const stopSectionRefs = useRef([]);
-  const transitionSectionRef = useRef(null);
-  const auroraSectionRef = useRef(null);
-  const ringSectionRef = useRef(null);
+  const trackRef = useRef(null);
+  const pendingNavStepRef = useRef(null);
+  const navTweenRef = useRef(null);
 
   // Ref de alto rendimiento para que Three.js lea estado a 60fps sin re-renders
   const sceneStateRef = useRef({
@@ -54,12 +69,39 @@ export default function App() {
     promiseBurst: 0,
   });
 
+  // Fronteras exactas y sin traslapes de toda la experiencia (en unidades de viewport)
+  const layout = useMemo(() => {
+    const lastStopCenter = (stops.length - 1) * STOP_UNIT;
+    const act1End = lastStopCenter + LAST_STOP_HOLD;
+    const transitionEnd = act1End + TRANSITION_UNITS;
+    const auroraEnd = transitionEnd + AURORA_UNITS;
+    const totalScrollUnits = auroraEnd + RING_UNITS;
+
+    return {
+      lastStopCenter,
+      act1End,
+      transitionEnd,
+      auroraEnd,
+      totalScrollUnits,
+    };
+  }, [stops.length]);
+
+  // Actualizar altura real cuando cambia el tamaño de ventana (rotación móvil / resize PC)
+  useEffect(() => {
+    const onResize = () => {
+      setViewportH(window.innerHeight || 844);
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   // Configurar audio al montar
   useEffect(() => {
     cosmicAudio.configure(storyData.audio);
   }, []);
 
-  // Bloquear scroll del documento mientras está en la pantalla de bienvenida o en la revelación final
+  // Bloquear scroll únicamente en bienvenida o pantalla final
   useEffect(() => {
     const lock = !started || showFinalReveal;
     document.body.style.overflow = lock ? 'hidden' : '';
@@ -68,10 +110,91 @@ export default function App() {
     };
   }, [started, showFinalReveal]);
 
+  // Función pura y determinista: convierte scrollY en el estado exacto de los 3 actos
+  const syncFromScroll = useCallback(
+    (scrollYValue) => {
+      const vh = Math.max(1, window.innerHeight || viewportH);
+      const u = Math.max(0, scrollYValue / vh);
+
+      // 1. Parada activa del Acto 1 (con punto medio exacto entre paradas)
+      const rawStop = Math.round(u / STOP_UNIT);
+      const activeStopIndex = Math.max(0, Math.min(stops.length - 1, rawStop));
+
+      // 2. Progreso determinista de cada acto (imposible que se desincronicen)
+      const zoomOutProgress = clamp01((u - layout.act1End) / TRANSITION_UNITS);
+      const auroraProgress = clamp01((u - layout.transitionEnd) / AURORA_UNITS);
+      const ringMorphProgress = clamp01((u - layout.auroraEnd) / RING_UNITS);
+
+      // Actualizar ref de Three.js en el mismo frame (cero lag)
+      sceneStateRef.current.earthExit =
+        auroraProgress > 0 ? 1 : clamp01((zoomOutProgress - 0.36) / 0.64);
+      sceneStateRef.current.auroraProgress = auroraProgress;
+      sceneStateRef.current.ringMorph = ringMorphProgress;
+
+      setTimeline((prev) => {
+        if (
+          prev.activeStopIndex === activeStopIndex &&
+          Math.abs(prev.zoomOutProgress - zoomOutProgress) < 0.0015 &&
+          Math.abs(prev.auroraProgress - auroraProgress) < 0.0015 &&
+          Math.abs(prev.ringMorphProgress - ringMorphProgress) < 0.0015
+        ) {
+          return prev;
+        }
+        return {
+          activeStopIndex,
+          zoomOutProgress,
+          auroraProgress,
+          ringMorphProgress,
+        };
+      });
+    },
+    [layout, stops.length, viewportH]
+  );
+
+  // Conectar un único ScrollTrigger maestro + escucha nativa de scroll como respaldo inmediato
+  useEffect(() => {
+    if (!started || !trackRef.current) return undefined;
+
+    const handleNativeScroll = () => {
+      syncFromScroll(window.scrollY || window.pageYOffset || 0);
+    };
+
+    const trigger = ScrollTrigger.create({
+      trigger: trackRef.current,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: true,
+      onUpdate: () => {
+        syncFromScroll(window.scrollY || window.pageYOffset || 0);
+      },
+    });
+
+    window.addEventListener('scroll', handleNativeScroll, { passive: true });
+    // Sincronizar tras liberar overflow:hidden
+    requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+      handleNativeScroll();
+    });
+
+    return () => {
+      trigger.kill();
+      window.removeEventListener('scroll', handleNativeScroll);
+    };
+  }, [started, syncFromScroll, viewportH]);
+
   // Iniciar experiencia desde la pantalla de bienvenida
   const handleStart = useCallback(async (withMusic) => {
     window.scrollTo(0, 0);
     sceneStateRef.current.mode = 'journey';
+    sceneStateRef.current.earthExit = 0;
+    sceneStateRef.current.auroraProgress = 0;
+    sceneStateRef.current.ringMorph = 0;
+    setTimeline({
+      activeStopIndex: 0,
+      zoomOutProgress: 0,
+      auroraProgress: 0,
+      ringMorphProgress: 0,
+    });
     setStarted(true);
 
     if (withMusic) {
@@ -85,150 +208,133 @@ export default function App() {
     setAudioPlaying(playing);
   }, []);
 
-  // Registrar todos los ScrollTriggers cuando inicia el viaje
-  useEffect(() => {
-    if (!started) return undefined;
-
-    const ctx = gsap.context(() => {
-      // 1. Paradas del Acto 1 (Mapa)
-      stops.forEach((_, idx) => {
-        const el = stopSectionRefs.current[idx];
-        if (!el) return;
-
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 55%',
-          end: 'bottom 55%',
-          onEnter: () => setActiveStopIndex(idx),
-          onEnterBack: () => setActiveStopIndex(idx),
-        });
-      });
-
-      // 2. Transición Zoom-out Tierra (Acto 1 -> Acto 2)
-      if (transitionSectionRef.current) {
-        ScrollTrigger.create({
-          trigger: transitionSectionRef.current,
-          start: 'top bottom',
-          end: 'bottom bottom',
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            setZoomOutProgress(p);
-            // La Tierra 3D aparece a partir de p=0.45 y se aleja de 0.45 a 1.0
-            sceneStateRef.current.earthExit = Math.max(0, (p - 0.42) / 0.58);
-          },
-        });
-      }
-
-      // 3. Acto 2: Vuelo por el camino de Aurora Boreal y frases
-      if (auroraSectionRef.current) {
-        ScrollTrigger.create({
-          trigger: auroraSectionRef.current,
-          start: 'top bottom',
-          end: 'bottom bottom',
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            setAuroraProgress(p);
-            sceneStateRef.current.auroraProgress = p;
-          },
-        });
-      }
-
-      // 4. Acto 3: Convergencia del Anillo de Estrellas
-      if (ringSectionRef.current) {
-        ScrollTrigger.create({
-          trigger: ringSectionRef.current,
-          start: 'top bottom',
-          end: 'bottom 94%',
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            setRingMorphProgress(p);
-            sceneStateRef.current.ringMorph = p;
-          },
-        });
-      }
-    });
-
-    ScrollTrigger.refresh();
-
-    return () => {
-      ctx.revert();
-    };
-  }, [started, stops]);
-
-  // Lista ordenada de anclas para los botones flotantes "Anterior" / "Siguiente"
+  // Lista ordenada y sin saltos de todos los destinos navegables con botones / teclado
   const navTargets = useMemo(() => {
+    // 1. Las 12 paradas del mapa
     const items = stops.map((stop, idx) => ({
       type: 'stop',
-      index: idx,
-      label: `Parada ${idx + 1} / ${stops.length}`,
-      getScrollY: () => {
-        const el = stopSectionRefs.current[idx];
-        return el ? el.offsetTop + 4 : 0;
-      },
+      label: `${String(idx + 1).padStart(2, '0')} / ${String(stops.length).padStart(2, '0')}`,
+      nextLabel: idx === stops.length - 1 ? 'Al universo' : 'Siguiente',
+      unitY: idx * STOP_UNIT,
     }));
 
-    // Anclas del camino de aurora (una por frase)
-    storyData.cosmicPhrases.forEach((_, pIdx) => {
+    // 2. Despegue de la Tierra hacia el espacio (¡ya no se lo salta!)
+    items.push({
+      type: 'transition',
+      label: 'Al universo',
+      nextLabel: 'Camino de luz',
+      unitY: layout.act1End + TRANSITION_UNITS * 0.62,
+    });
+
+    // 3. Cada una de las frases sobre el camino de aurora boreal
+    const startWindow = 0.02;
+    const endWindow = 0.98;
+    const span = (endWindow - startWindow) / Math.max(1, phrases.length);
+
+    phrases.forEach((_, pIdx) => {
+      const targetAurora = startWindow + (pIdx + 0.5) * span;
       items.push({
         type: 'cosmic',
-        phraseIndex: pIdx,
-        label: `Camino de luz`,
-        getScrollY: () => {
-          const el = auroraSectionRef.current;
-          if (!el) return 0;
-          const total = storyData.cosmicPhrases.length;
-          const frac = (pIdx + 0.5) / total;
-          return el.offsetTop - window.innerHeight + el.offsetHeight * (0.08 + frac * 0.82);
-        },
+        label: `Camino ${pIdx + 1} / ${phrases.length}`,
+        nextLabel: pIdx === phrases.length - 1 ? 'Ver anillo' : 'Siguiente',
+        unitY: layout.transitionEnd + targetAurora * AURORA_UNITS,
       });
     });
 
-    // Ancla final: Anillo de Estrellas
+    // 4. Clímax: El Anillo de Estrellas (100% formado)
     items.push({
       type: 'ring',
       label: 'La Promesa',
-      getScrollY: () => {
-        const el = ringSectionRef.current;
-        if (!el) return document.documentElement.scrollHeight;
-        return el.offsetTop + el.offsetHeight - window.innerHeight;
-      },
+      nextLabel: 'Siguiente',
+      unitY: layout.totalScrollUnits,
     });
 
     return items;
-  }, [stops]);
+  }, [stops, phrases, layout]);
 
-  // Determinar paso actual para los botones flotantes
+  // Paso actual calculado por cercanía exacta en la línea de tiempo
   const currentNavStep = useMemo(() => {
-    if (ringMorphProgress > 0.35) return navTargets.length - 1;
-    if (auroraProgress > 0.04) {
-      const phraseCount = storyData.cosmicPhrases.length;
-      const pIdx = Math.min(
-        phraseCount - 1,
-        Math.floor(Math.max(0, (auroraProgress - 0.04) / 0.88) * phraseCount)
-      );
-      return stops.length + pIdx;
-    }
-    if (zoomOutProgress > 0.45) return stops.length;
-    return activeStopIndex;
-  }, [activeStopIndex, zoomOutProgress, auroraProgress, ringMorphProgress, stops.length, navTargets.length]);
+    const { activeStopIndex, zoomOutProgress, auroraProgress, ringMorphProgress } = timeline;
 
+    if (ringMorphProgress > 0.4) return navTargets.length - 1;
+    if (auroraProgress > 0.01) {
+      const pIdx = Math.min(
+        phrases.length - 1,
+        Math.floor(clamp01((auroraProgress - 0.02) / 0.96) * phrases.length)
+      );
+      return stops.length + 1 + pIdx;
+    }
+    if (zoomOutProgress > 0.25) return stops.length;
+    return activeStopIndex;
+  }, [timeline, stops.length, phrases.length, navTargets.length]);
+
+  // Navegar suavemente a un paso (seguro ante clics rápidos en PC y móvil)
   const scrollToNavIndex = useCallback(
     (targetIdx) => {
       const clamped = Math.max(0, Math.min(navTargets.length - 1, targetIdx));
       const target = navTargets[clamped];
       if (!target) return;
-      const y = Math.max(0, target.getScrollY());
-      gsap.to(window, {
-        scrollTo: { y, autoKill: true },
-        duration: 1.25,
+
+      const vh = Math.max(1, window.innerHeight || viewportH);
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const targetY = Math.min(maxScroll, Math.max(0, Math.round(target.unitY * vh)));
+
+      pendingNavStepRef.current = clamped;
+      if (navTweenRef.current) {
+        navTweenRef.current.kill();
+      }
+
+      const dist = Math.abs((window.scrollY || 0) - targetY);
+      const duration = Math.min(1.5, Math.max(0.65, dist / (vh * 1.45)));
+
+      navTweenRef.current = gsap.to(window, {
+        scrollTo: { y: targetY, autoKill: true },
+        duration,
         ease: 'power2.inOut',
+        onUpdate: () => {
+          syncFromScroll(window.scrollY || window.pageYOffset || 0);
+        },
+        onComplete: () => {
+          syncFromScroll(targetY);
+          pendingNavStepRef.current = null;
+          navTweenRef.current = null;
+        },
+        onInterrupt: () => {
+          pendingNavStepRef.current = null;
+          navTweenRef.current = null;
+        },
       });
     },
-    [navTargets]
+    [navTargets, viewportH, syncFromScroll]
   );
+
+  const handleNext = useCallback(() => {
+    const baseStep =
+      pendingNavStepRef.current !== null ? pendingNavStepRef.current : currentNavStep;
+    scrollToNavIndex(baseStep + 1);
+  }, [currentNavStep, scrollToNavIndex]);
+
+  const handlePrev = useCallback(() => {
+    const baseStep =
+      pendingNavStepRef.current !== null ? pendingNavStepRef.current : currentNavStep;
+    scrollToNavIndex(baseStep - 1);
+  }, [currentNavStep, scrollToNavIndex]);
+
+  // Atajos de teclado cómodos en PC (flechas arriba/abajo/izquierda/derecha)
+  useEffect(() => {
+    if (!started || showFinalReveal) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        handleNext();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        handlePrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [started, showFinalReveal, handleNext, handlePrev]);
 
   // Handlers de la interacción de 3 segundos del Anillo
   const handleRingChargeChange = useCallback((charge) => {
@@ -251,6 +357,9 @@ export default function App() {
   }, []);
 
   const handleReplay = useCallback(() => {
+    if (navTweenRef.current) navTweenRef.current.kill();
+    pendingNavStepRef.current = null;
+
     setShowFinalReveal(false);
     setPromiseAccepted(false);
     setFlashActive(false);
@@ -260,42 +369,43 @@ export default function App() {
     sceneStateRef.current.auroraProgress = 0;
     sceneStateRef.current.ringMorph = 0;
 
-    setZoomOutProgress(0);
-    setAuroraProgress(0);
-    setRingMorphProgress(0);
-    setActiveStopIndex(0);
+    setTimeline({
+      activeStopIndex: 0,
+      zoomOutProgress: 0,
+      auroraProgress: 0,
+      ringMorphProgress: 0,
+    });
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Cálculos de visibilidad y crossfade entre Acto 1 (MapLibre) y Actos 2-3 (Three.js)
-  const mapVisible = started && zoomOutProgress < 0.72;
+  const { activeStopIndex, zoomOutProgress, auroraProgress, ringMorphProgress } = timeline;
+
+  // Crossfade limpio y garantizado entre Acto 1 (MapLibre) y Actos 2-3 (Three.js)
+  const mapVisible = started && zoomOutProgress < 0.72 && auroraProgress === 0;
   const mapOpacity = started
-    ? zoomOutProgress < 0.38
+    ? zoomOutProgress < 0.36
       ? 1
-      : Math.max(0, 1 - (zoomOutProgress - 0.38) / 0.34)
+      : Math.max(0, 1 - (zoomOutProgress - 0.36) / 0.34)
     : 0;
 
   const threeOpacity = !started
     ? 1
-    : zoomOutProgress < 0.32
-      ? 0
-      : Math.min(1, (zoomOutProgress - 0.32) / 0.34);
+    : auroraProgress > 0 || ringMorphProgress > 0
+      ? 1
+      : zoomOutProgress < 0.3
+        ? 0
+        : Math.min(1, (zoomOutProgress - 0.3) / 0.34);
 
-  // Pausamos el loop WebGL durante el Acto 1 puro para cuidar batería y 60fps en móvil
-  const threeActive = !started || zoomOutProgress > 0.25 || auroraProgress > 0 || ringMorphProgress > 0;
+  const threeActive =
+    !started || zoomOutProgress > 0.22 || auroraProgress > 0 || ringMorphProgress > 0;
 
-  const showMilestoneCard = started && zoomOutProgress < 0.36;
-  const showRingHold = started && ringMorphProgress > 0.58;
+  const showMilestoneCard = started && zoomOutProgress < 0.26 && auroraProgress === 0;
+  const showRingHold = started && ringMorphProgress > 0.62;
   const showFloatingNav = started && !showRingHold && !showFinalReveal;
 
-  const currentNavLabel =
-    currentNavStep < stops.length
-      ? `${String(currentNavStep + 1).padStart(2, '0')} / ${String(stops.length).padStart(2, '0')}`
-      : navTargets[currentNavStep]?.label || 'Camino de luz';
-
-  const nextButtonLabel =
-    currentNavStep === stops.length - 1 ? 'Al universo' : 'Siguiente';
+  const activeNavMeta = navTargets[currentNavStep] || navTargets[0];
+  const totalTrackHeightPx = Math.round((layout.totalScrollUnits + 1) * viewportH);
 
   return (
     <div className="relative bg-[#05070e] text-[#f4f7ff]">
@@ -332,7 +442,7 @@ export default function App() {
       {started && <AudioToggle isPlaying={audioPlaying} onToggle={handleToggleAudio} />}
 
       {/* Barra discreta de encabezado en Acto 1 */}
-      {started && zoomOutProgress < 0.4 && (
+      {started && zoomOutProgress < 0.32 && (
         <header className="pointer-events-none fixed left-4 top-[max(16px,env(safe-area-inset-top))] z-30 flex items-center gap-2">
           <div className="glass-pill rounded-full px-3.5 py-1.5 text-[11px] font-medium tracking-[0.18em] uppercase text-blue-100/85">
             Para <span className="text-[#f5d796]">{storyData.recipientName}</span>
@@ -347,14 +457,14 @@ export default function App() {
         total={stops.length}
         photo={photosMap[stops[activeStopIndex]?.id]}
         visible={showMilestoneCard}
-        dimAmount={Math.min(1, zoomOutProgress * 3.2)}
+        dimAmount={Math.min(1, zoomOutProgress * 4.2)}
       />
 
       {/* Superposición de frases cósmicas (Transición + Acto 2) */}
       {started && !showFinalReveal && (
         <CosmicPhrasesOverlay
           transitionCopy={storyData.cosmicTransition}
-          phrases={storyData.cosmicPhrases}
+          phrases={phrases}
           transitionProgress={zoomOutProgress}
           auroraProgress={auroraProgress}
           ringMorphProgress={ringMorphProgress}
@@ -366,6 +476,7 @@ export default function App() {
         config={storyData.ringStage}
         visible={showRingHold}
         accepted={promiseAccepted}
+        onBack={handlePrev}
         onChargeChange={handleRingChargeChange}
         onComplete={handlePromiseComplete}
       />
@@ -373,12 +484,12 @@ export default function App() {
       {/* Navegación flotante Anterior / Siguiente */}
       <FloatingNav
         visible={showFloatingNav}
-        label={currentNavLabel}
+        label={activeNavMeta?.label || ''}
         canPrev={currentNavStep > 0}
         canNext={currentNavStep < navTargets.length - 1}
-        nextLabel={nextButtonLabel}
-        onPrev={() => scrollToNavIndex(currentNavStep - 1)}
-        onNext={() => scrollToNavIndex(currentNavStep + 1)}
+        nextLabel={activeNavMeta?.nextLabel || 'Siguiente'}
+        onPrev={handlePrev}
+        onNext={handleNext}
         showScrollHint={currentNavStep === 0 && zoomOutProgress < 0.05}
       />
 
@@ -391,40 +502,13 @@ export default function App() {
         onReplay={handleReplay}
       />
 
-      {/* PISTA DE SCROLL VIRTUAL (impulsa todas las animaciones de ScrollTrigger estilo Apple) */}
+      {/* PISTA DE SCROLL MAESTRA UNIFICADA (100% libre para wheel en PC y swipe en móvil) */}
       <main
-        className="relative z-0 pointer-events-none"
+        ref={trackRef}
+        className="relative z-0 w-full"
+        style={{ height: `${totalTrackHeightPx}px` }}
         aria-label="Recorrido interactivo"
-      >
-        {/* Acto 1: una sección por parada del mapa */}
-        {stops.map((stop, idx) => (
-          <section
-            key={stop.id}
-            ref={(el) => {
-              stopSectionRefs.current[idx] = el;
-            }}
-            className="h-[85dvh] w-full"
-          />
-        ))}
-
-        {/* Transición: Zoom-out de la Tierra al Espacio */}
-        <section
-          ref={transitionSectionRef}
-          className="h-[155dvh] w-full"
-        />
-
-        {/* Acto 2: Camino de luz estilo Aurora Boreal + Frases */}
-        <section
-          ref={auroraSectionRef}
-          className="h-[430dvh] w-full"
-        />
-
-        {/* Acto 3: Convergencia del Anillo de Estrellas */}
-        <section
-          ref={ringSectionRef}
-          className="h-[185dvh] w-full"
-        />
-      </main>
+      />
     </div>
   );
 }

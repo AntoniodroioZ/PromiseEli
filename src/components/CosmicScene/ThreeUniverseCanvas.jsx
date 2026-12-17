@@ -236,7 +236,7 @@ export default function ThreeUniverseCanvas({
       starfield.update(elapsed, 1.0);
 
       // Fase Tierra 3D: visible en transición Acto 1 -> Acto 2 y se aleja hacia abajo-atrás
-      const earthAlpha = Math.max(0, 1 - smoothEarthExit * 1.15);
+      const earthAlpha = Math.max(0, 1 - smoothEarthExit * 1.15) * (1 - Math.min(1, smoothAuroraProgress * 5.0));
       earth.setOpacity(earthAlpha);
       earth.update(elapsed);
       earth.group.position.set(
@@ -247,13 +247,23 @@ export default function ThreeUniverseCanvas({
       const earthScale = Math.max(0.28, 1.0 - smoothEarthExit * 0.58);
       earth.group.scale.setScalar(earthScale);
 
-      // Fase Aurora Boreal (Acto 2)
-      const auroraReveal = Math.min(1.05, smoothAuroraProgress * 1.18 + (smoothEarthExit > 0.2 ? (smoothEarthExit - 0.2) * 0.22 : 0));
-      const auroraOpacity = Math.min(1, smoothEarthExit * 1.8) * (1 - smoothRingMorph * 0.68);
+      // Fase Aurora Boreal (Acto 2): visible desde el inicio del vuelo hasta que converge el anillo
+      const auroraReveal = Math.min(
+        1.05,
+        Math.max(0, smoothEarthExit - 0.15) * 0.28 + smoothAuroraProgress * 1.12
+      );
+      const auroraPresence = Math.max(
+        Math.min(1, smoothEarthExit * 1.8),
+        Math.min(1, smoothAuroraProgress * 8.0)
+      );
+      const auroraOpacity = auroraPresence * (1 - smoothRingMorph * 0.82);
       aurora.update(elapsed, auroraReveal, auroraOpacity);
 
-      // Fase Anillo de Estrellas (Acto 3)
-      const ringOpacity = Math.min(1, Math.max(0, (smoothAuroraProgress - 0.52) * 2.4 + smoothRingMorph));
+      // Fase Anillo de Estrellas (Acto 3): aparece únicamente cuando inicia el tramo del anillo
+      const ringOpacity = Math.min(
+        1,
+        Math.max(0, (smoothAuroraProgress - 0.88) * 4.5 + smoothRingMorph * 2.5)
+      );
       starRing.update(elapsed, dt, {
         morph: smoothRingMorph,
         charge: smoothCharge,
@@ -263,9 +273,9 @@ export default function ThreeUniverseCanvas({
 
       // Trayectoria cinematográfica unificada de la cámara:
       // 1. Transición desde la Tierra hacia el inicio del camino (smoothEarthExit: 0 -> 1)
-      // 2. Vuelo sobre la curva de aurora (smoothAuroraProgress: 0 -> 1)
-      // 3. Encuadre centrado frente al Anillo de Estrellas (smoothRingMorph: 0 -> 1)
-      const curveT = Math.max(0.001, Math.min(0.995, smoothAuroraProgress));
+      // 2. Vuelo completo sobre la curva de aurora (smoothAuroraProgress: 0 -> 1)
+      // 3. Encuadre centrado frente al Anillo de Estrellas (solo al entrar a Acto 3: smoothRingMorph: 0 -> 1)
+      const curveT = Math.max(0.001, Math.min(0.992, smoothAuroraProgress * 0.96));
       const curvePt = aurora.curve.getPointAt(curveT);
       const lookAheadT = Math.min(0.999, curveT + 0.14);
       const curveAhead = aurora.curve.getPointAt(lookAheadT);
@@ -275,19 +285,19 @@ export default function ThreeUniverseCanvas({
       const earthCamY = 0.2;
       const earthCamZ = 5.4;
 
-      // Posición volando sobre la aurora
+      // Posición volando sobre la aurora (cámara ligeramente más baja para lucir la cinta luminosa)
       const flightCamX = curvePt.x * 0.62 + Math.sin(elapsed * 0.35) * 0.12;
-      const flightCamY = curvePt.y + 2.05;
-      const flightCamZ = curvePt.z + 5.8;
+      const flightCamY = curvePt.y + 1.85;
+      const flightCamZ = curvePt.z + 5.6;
 
-      // Posición final frente al Anillo de Estrellas (responsive para móvil vertical)
+      // Posición final frente al Anillo de Estrellas (responsive para móvil vertical y escritorio)
       const isNarrow = container.clientWidth < 500;
-      const ringCamX = Math.sin(elapsed * 0.32) * 0.16 * (1 - smoothCharge * 0.7);
-      const ringCamY = 0.25 + Math.cos(elapsed * 0.26) * 0.08;
-      const ringCamZ = (isNarrow ? -101.8 : -102.8) + smoothCharge * 0.55;
+      const ringCamX = Math.sin(elapsed * 0.32) * 0.14 * (1 - smoothCharge * 0.7);
+      const ringCamY = 0.32 + Math.cos(elapsed * 0.26) * 0.07;
+      const ringCamZ = (isNarrow ? -102.0 : -103.0) + smoothCharge * 0.55;
 
       // Mezcla suave Tierra -> Vuelo Aurora
-      const toFlight = Math.min(1, Math.max(0, smoothEarthExit * 0.35 + smoothAuroraProgress * 1.9));
+      const toFlight = Math.min(1, Math.max(0, smoothEarthExit * 0.6 + smoothAuroraProgress * 3.2));
       const easeFlight = toFlight * toFlight * (3 - 2 * toFlight);
 
       camPos.set(
@@ -296,24 +306,23 @@ export default function ThreeUniverseCanvas({
         THREE.MathUtils.lerp(earthCamZ, flightCamZ, easeFlight)
       );
 
-      // Mezcla suave Vuelo Aurora -> Anillo
-      const toRing = Math.max(0, Math.min(1, (smoothAuroraProgress - 0.76) / 0.24));
+      // Mezcla suave Vuelo Aurora -> Anillo (únicamente al avanzar hacia Acto 3)
+      const toRing = Math.max(0, Math.min(1, smoothRingMorph * 1.15));
       const easeRing = toRing * toRing * (3 - 2 * toRing);
-      const finalRingBlend = Math.max(easeRing, smoothRingMorph * 0.95);
 
-      camPos.x = THREE.MathUtils.lerp(camPos.x, ringCamX, finalRingBlend);
-      camPos.y = THREE.MathUtils.lerp(camPos.y, ringCamY, finalRingBlend);
-      camPos.z = THREE.MathUtils.lerp(camPos.z, ringCamZ, finalRingBlend);
+      camPos.x = THREE.MathUtils.lerp(camPos.x, ringCamX, easeRing);
+      camPos.y = THREE.MathUtils.lerp(camPos.y, ringCamY, easeRing);
+      camPos.z = THREE.MathUtils.lerp(camPos.z, ringCamZ, easeRing);
 
       camera.position.copy(camPos);
 
       // LookAt interpolado
       const earthLook = new THREE.Vector3(0, -0.1, -6.0);
-      const flightLook = new THREE.Vector3(curveAhead.x * 0.65, curveAhead.y + 0.55, curveAhead.z - 6.0);
-      const ringLook = new THREE.Vector3(0, 0.22, -108.5);
+      const flightLook = new THREE.Vector3(curveAhead.x * 0.65, curveAhead.y + 0.35, curveAhead.z - 6.0);
+      const ringLook = new THREE.Vector3(0, 0.32, -108.5);
 
       lookTarget.lerpVectors(earthLook, flightLook, easeFlight);
-      lookTarget.lerp(ringLook, finalRingBlend);
+      lookTarget.lerp(ringLook, easeRing);
       camera.lookAt(lookTarget);
 
       renderer.render(scene, camera);

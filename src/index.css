@@ -148,8 +148,11 @@ body {
   color: rgba(244, 247, 255, 0.45) !important;
 }
 
-.maplibregl-canvas {
+.maplibregl-canvas,
+.maplibregl-canvas-container {
   outline: none;
+  pointer-events: none !important;
+  touch-action: pan-y !important;
 }
 
 /* Prevent accidental text selection during 3-second hold */

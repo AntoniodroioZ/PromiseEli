@@ -1,7 +1,8 @@
 /**
  * Superposición poética del Acto 2:
- * - Durante la salida de la Tierra: muestra el encabezado de transición cósmica.
- * - A lo largo del camino de aurora boreal (auroraProgress: 0 -> 1):
+ * - Durante el despegue de la Tierra (transitionProgress 0.25 -> 0.98):
+ *   muestra el encabezado de transición cósmica.
+ * - A lo largo del camino de aurora boreal (auroraProgress 0.02 -> 0.98):
  *   aparece y desvanece suavemente cada frase romántica de `storyData.cosmicPhrases`.
  */
 export default function CosmicPhrasesOverlay({
@@ -11,18 +12,18 @@ export default function CosmicPhrasesOverlay({
   auroraProgress,
   ringMorphProgress,
 }) {
-  // Visibilidad del título de despegue al espacio (pico alrededor de transitionProgress = 0.55)
+  // Visibilidad del título de despegue al espacio (pico en transitionProgress ≈ 0.62)
   const transitionOpacity =
-    transitionProgress > 0.12 && transitionProgress < 0.96 && auroraProgress < 0.1
+    transitionProgress > 0.22 && transitionProgress < 0.98 && auroraProgress < 0.04
       ? Math.sin(
-          Math.min(1, Math.max(0, (transitionProgress - 0.12) / 0.84)) * Math.PI
+          Math.min(1, Math.max(0, (transitionProgress - 0.22) / 0.76)) * Math.PI
         )
       : 0;
 
-  // Cálculo de visibilidad individual por frase a lo largo del camino (auroraProgress 0.05 -> 0.92)
+  // Ventanas limpias para cada frase a lo largo del camino (auroraProgress 0.02 -> 0.98)
   const count = phrases.length;
-  const startWindow = 0.05;
-  const endWindow = 0.92;
+  const startWindow = 0.02;
+  const endWindow = 0.98;
   const span = (endWindow - startWindow) / Math.max(1, count);
 
   return (
@@ -30,70 +31,68 @@ export default function CosmicPhrasesOverlay({
       {/* Encabezado de transición al alejarse de la Tierra */}
       {transitionOpacity > 0.01 && (
         <div
-          className="absolute inset-x-0 top-[20%] flex flex-col items-center px-6 text-center transition-transform duration-150"
+          className="absolute inset-x-0 top-[18%] sm:top-[20%] flex flex-col items-center px-6 text-center"
           style={{
             opacity: transitionOpacity,
-            transform: `translateY(${(1 - transitionOpacity) * 18}px)`,
+            transform: `translate3d(0, ${(1 - transitionOpacity) * 18}px, 0)`,
           }}
         >
           <span className="mb-2.5 text-[11px] uppercase tracking-[0.28em] text-[#5eead4]/90">
             {transitionCopy.eyebrow}
           </span>
-          <h2 className="font-serif-display max-w-xs text-[31px] sm:text-[38px] font-medium leading-[1.12] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)]">
+          <h2 className="font-serif-display max-w-sm text-[32px] sm:text-[40px] font-medium leading-[1.12] text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.8)]">
             {transitionCopy.title}
           </h2>
-          <p className="mt-3 text-xs tracking-[0.2em] uppercase text-blue-100/60">
+          <p className="mt-3 text-xs tracking-[0.2em] uppercase text-blue-100/65">
             {transitionCopy.subtitle}
           </p>
         </div>
       )}
 
       {/* Frases flotantes sincronizadas con el scroll sobre la aurora boreal */}
-      {ringMorphProgress < 0.35 &&
+      {auroraProgress > 0.01 &&
+        ringMorphProgress < 0.25 &&
         phrases.map((phrase, idx) => {
           const segStart = startWindow + idx * span;
-          const segEnd = segStart + span;
           const local = (auroraProgress - segStart) / span;
 
           if (local <= 0 || local >= 1) return null;
 
-          // Curva suave: aparece rápido, se sostiene legible y se desvanece delicadamente
           let alpha = 0;
-          if (local < 0.24) {
-            alpha = local / 0.24;
-          } else if (local < 0.76) {
+          if (local < 0.22) {
+            alpha = local / 0.22;
+          } else if (local < 0.78) {
             alpha = 1;
           } else {
-            alpha = (1 - local) / 0.24;
+            alpha = (1 - local) / 0.22;
           }
-          alpha = Math.max(0, Math.min(1, alpha)) * (1 - ringMorphProgress * 2.5);
+          alpha = Math.max(0, Math.min(1, alpha)) * Math.max(0, 1 - ringMorphProgress * 4);
           if (alpha <= 0.01) return null;
 
-          const yShift = (0.5 - local) * 34;
+          const yShift = (0.5 - local) * 28;
 
-          // Posicionamiento elegante a los lados del camino respetando pantallas móviles estrechas
           let alignmentClasses = 'items-center text-center mx-auto';
-          let verticalPos = 'top-[22%] sm:top-[24%]';
+          let verticalPos = 'top-[18%] sm:top-[20%]';
 
           if (phrase.align === 'left') {
-            alignmentClasses = 'items-start text-left mr-auto ml-1 sm:ml-8';
-            verticalPos = 'top-[20%] sm:top-[25%]';
+            alignmentClasses = 'items-start text-left mr-auto ml-1 sm:ml-10';
+            verticalPos = 'top-[16%] sm:top-[20%]';
           } else if (phrase.align === 'right') {
-            alignmentClasses = 'items-end text-right ml-auto mr-1 sm:mr-8';
-            verticalPos = 'top-[26%] sm:top-[28%]';
+            alignmentClasses = 'items-end text-right ml-auto mr-1 sm:mr-10';
+            verticalPos = 'top-[20%] sm:top-[22%]';
           }
 
           return (
             <div
               key={phrase.id}
-              className={`absolute inset-x-5 ${verticalPos} flex flex-col max-w-[330px] sm:max-w-[410px] ${alignmentClasses}`}
+              className={`absolute inset-x-5 ${verticalPos} flex flex-col max-w-[340px] sm:max-w-[440px] ${alignmentClasses}`}
               style={{
                 opacity: alpha,
                 transform: `translate3d(0, ${yShift}px, 0) scale(${0.96 + alpha * 0.04})`,
               }}
             >
-              <div className="rounded-3xl bg-[#05070e]/35 px-5 py-4 backdrop-blur-md border border-white/10 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
-                <p className="font-serif-display text-[26px] sm:text-[32px] font-medium leading-[1.18] text-white">
+              <div className="rounded-3xl bg-[#05070e]/42 px-5 py-4 backdrop-blur-md border border-white/12 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                <p className="font-serif-display text-[25px] sm:text-[32px] font-medium leading-[1.18] text-white">
                   “{phrase.text}”
                 </p>
                 {phrase.subtext && (

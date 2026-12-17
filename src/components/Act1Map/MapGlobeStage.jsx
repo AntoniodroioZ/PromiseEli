@@ -367,16 +367,20 @@ export default function MapGlobeStage({
     const lastStop = stops[stops.length - 1];
     if (!lastStop) return;
 
-    if (zoomOutProgress > 0.005) {
+    if (zoomOutProgress > 0.002) {
+      if (!wasZoomingOutRef.current) {
+        // Detener cualquier flyTo activo para que el zoom-out responda al instante al scroll
+        map.stop();
+      }
       wasZoomingOutRef.current = true;
       const p = Math.min(1, Math.max(0, zoomOutProgress));
-      // Curva exponencial suave para alejar la cámara de Tepoztlán al planeta Tierra
-      const eased = 1 - Math.pow(1 - p, 2.2);
-      const startZoom = lastStop.zoom ?? 13.8;
-      const targetZoom = 1.45;
+      // Curva suave para alejar la cámara de la ciudad al planeta Tierra
+      const eased = 1 - Math.pow(1 - p, 2.1);
+      const startZoom = lastStop.zoom ?? 12.2;
+      const targetZoom = 1.4;
       const currentZoom = startZoom + (targetZoom - startZoom) * eased;
-      const currentPitch = (lastStop.pitch ?? 55) * (1 - Math.min(1, p * 1.4));
-      const currentBearing = (lastStop.bearing ?? 8) * (1 - p);
+      const currentPitch = (lastStop.pitch ?? 46) * (1 - Math.min(1, p * 1.4));
+      const currentBearing = (lastStop.bearing ?? 6) * (1 - p);
 
       const isPortraitMobile = window.innerHeight > window.innerWidth;
       const startBottomPad = isPortraitMobile ? Math.round(window.innerHeight * 0.38) : 110;
@@ -393,7 +397,6 @@ export default function MapGlobeStage({
         padding: { top: 40 * (1 - p), bottom: currentPad, left: 0, right: 0 },
       });
 
-      // Reducir opacidad de la ruta al alejarse demasiado
       try {
         const lineOpacity = Math.max(0, 1 - p * 1.5);
         map.setPaintProperty('route-core', 'line-opacity', lineOpacity * 0.95);
@@ -445,11 +448,10 @@ export default function MapGlobeStage({
 
   return (
     <div
-      className="fixed inset-0 z-10 transition-opacity duration-300"
+      className="pointer-events-none fixed inset-0 z-10 transition-opacity duration-200"
       style={{
         opacity,
         visibility: isVisible ? 'visible' : 'hidden',
-        pointerEvents: isVisible && zoomOutProgress < 0.15 ? 'auto' : 'none',
       }}
       aria-hidden={!isVisible}
     >

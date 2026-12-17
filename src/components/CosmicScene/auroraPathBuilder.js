@@ -87,8 +87,8 @@ export function createAuroraPath() {
     return geometry;
   }
 
-  // 1. Cinta principal del camino de luz
-  const bridgeGeometry = buildRibbonGeometry(3.5, 0, false, 0);
+  // 1. Cinta principal del camino de luz (más luminosa y visible en móvil y escritorio)
+  const bridgeGeometry = buildRibbonGeometry(4.1, 0, false, 0);
   const bridgeMaterial = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -147,10 +147,10 @@ export function createAuroraPath() {
         float headGlow = exp(-pow((vUv.y - uReveal) * 22.0, 2.0)) * 0.65;
         auroraColor += warmGold * headGlow;
 
-        float alpha = (edgeMask * 0.55 + coreLine * 0.5 + headGlow * 0.35)
+        float alpha = (edgeMask * 0.68 + coreLine * 0.62 + headGlow * 0.42)
           * revealMask * startFade * endFade * uOpacity;
 
-        gl_FragColor = vec4(auroraColor, clamp(alpha, 0.0, 0.95));
+        gl_FragColor = vec4(auroraColor, clamp(alpha, 0.0, 0.96));
       }
     `,
   });
